@@ -19,7 +19,8 @@ const isPluginDisabled = (config: IncomingPluginConfig): boolean => {
  *
  * @throws `AuditPluginValidationError` if the incoming config is invalid or if the plugin is disabled
  */
-const mergeConfig = (incomingConfig: IncomingPluginConfig): PluginConfig => {
+const mergeConfig = (rawConfig: IncomingPluginConfig): PluginConfig => {
+  const incomingConfig = stripUndefined(rawConfig)
   if (isPluginDisabled(incomingConfig)) {
     throw new AuditPluginValidationError('Audit plugin is disabled but the config is being merged')
   }
@@ -41,5 +42,24 @@ const mergeConfig = (incomingConfig: IncomingPluginConfig): PluginConfig => {
     userCollections,
   }
 }
+
+export const stripUndefined = <T>(value: T): T => {
+  if (!isPlainObject(value)) {
+    return value
+  }
+  const out: Record<string, unknown> = {}
+  for (const [key, v] of Object.entries(value)) {
+    if (v !== undefined) {
+      out[key] = stripUndefined(v)
+    }
+  }
+  return out as T
+}
+
+const isPlainObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' &&
+  v !== null &&
+  !Array.isArray(v) &&
+  Object.getPrototypeOf(v) === Object.prototype
 
 export { isPluginDisabled, mergeConfig }
